@@ -49,7 +49,7 @@ def mask_from_poly(poly_xy, h, w):
     cv2.fillPoly(mask, [pts], 1)
     return mask
 
-def run_object_detection(model, image):
+def run_object_detection(model, image, labels):
     results = model(image)
     detections = []
     for result in results:
@@ -61,6 +61,7 @@ def run_object_detection(model, image):
                                        result.boxes.conf.cpu().numpy(),
                                        result.masks.xyn):
             if float(conf) > 0.15:
+                print(labels[int(cls_id)], conf)
                 detections.append({
                     "bboxXYXY": box.tolist(),
                     "classIdx": int(cls_id),
@@ -73,20 +74,51 @@ def run_object_detection(model, image):
 #output: label index targeted by the gaze
 def findTarget(gaze_x, gaze_y, detections, labels):
     #TODO: Step 2
-    return target_idx 
+    for idx, detection in enumerate(detections):
+        mask = detection["mask"]
+        # if gaze point is inside the mask, it is the target
+        if mask[gaze_y, gaze_x] == 1:
+            return idx
 
 #input: image from headset, mask of target object
 #output: cropped image around the target object
 def load_image_from_mask(img, mask):
     #TODO: Step 3a
-
+    # Resize the mask to match the image size
+    resized_mask = cv2.resize(mask, (img.shape[1], img.shape[0]))
+    # Keeps pixels where mask is 1
+    result = cv2.bitwise_and(img, img, mask=resized_mask)
+    # Get indices where mask is 1
+    ys, xs = np.where(resized_mask)
+     # return original image if mask is empty
+    if ys.size == 0 or xs.size == 0:
+        return img
+    # Get bounding box coordinates
+    y1, y2 = ys.min(), ys.max()
+    x1, x2 = xs.min(), xs.max()
+    # Crop the image using the bbox coordinates
+    crop_img = result[y1:y2+1, x1:x2+1]
     return crop_img
     
 #input: detections from detection model, target label index and image from the headset
 #output: cropped image with transparent pixels
 def makeTransparent(detections, target_idx, img):
     #TODO: Step 3b
-    
+    # ensure img is uint8 BGR
+    img = img.astype(np.uint8)
+
+    # create alpha channel: non-black pixels -> 255, background (black) -> 0
+    print('cropped img:', img.shape)
+    if img.ndim == 3:
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    else:
+        gray = img
+    alpha = np.where(gray > 0, 255, 0).astype(np.uint8)
+
+    # convert to BGRA and set alpha
+    res = cv2.cvtColor(img, cv2.COLOR_BGR2BGRA)
+    res[:, :, 3] = alpha
+
     return res
 
 @app.route('/objectDetection', methods=['POST'])
@@ -104,7 +136,7 @@ def objectDetection():
     img = image_array[:,:,::-1].copy() # bgr conversion
     img = img[::-1, :, :] #flip
     img = np.ascontiguousarray(img)
-    # cv2.imwrite("ML_debug.png", img)
+    cv2.imwrite("ML_debug.png", img)
     image = Image.fromarray(image_array[::-1, :, :].copy()) # for yolo (flipped but not bgr)
 
     gaze_x, gaze_y = getGazePixel(img.copy())
@@ -133,7 +165,7 @@ def objectDetection():
     res = []
   
     #TODO: Step 1
-    
+    detections = run_object_detection(model, image, labels)
     if not detections or len(detections) == 0:
         return jsonify({"err": "no object"}), 210
     modelsTime = time.time() - start

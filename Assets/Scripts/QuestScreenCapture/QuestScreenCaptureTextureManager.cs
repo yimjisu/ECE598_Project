@@ -83,19 +83,22 @@ namespace Trev3d.Quest.ScreenCapture
 		// Messages sent from android activity
 
 		private void ScreenCaptureStarted()
-		{
-			OnScreenCaptureStarted.Invoke();
+        {
+            Debug.Log("ScreenCaptureStarted");
+            OnScreenCaptureStarted.Invoke();
 			InitializeByteBufferRetrieved();
 		}
 
 		private void ScreenCapturePermissionDeclined()
-		{
-			OnScreenCapturePermissionDeclined.Invoke();
+        {
+            Debug.Log("ScreenCapturePermissionDeclined");
+            OnScreenCapturePermissionDeclined.Invoke();
 		}
 
 		private void NewFrameIncoming()
 		{
-			OnNewFrameIncoming.Invoke();
+			Debug.Log("New frame incoming");
+            OnNewFrameIncoming.Invoke();
 		}
 
 		private unsafe void NewFrameAvailable()
