@@ -182,7 +182,8 @@ def objectDetection():
     #TODO: Step 3b
     res = makeTransparent(detections, target_idx, target_crop)
 
-    cv2.imwrite("result.png", res)
+    date = time.strftime("%Y%m%d-%H%M%S")
+    cv2.imwrite("result/result"+date+".png", res)
     ok, buf = cv2.imencode('.png', res, [cv2.IMWRITE_PNG_COMPRESSION, 1])
     total = time.time() - real_start
     print(f"Total = {total}s")
