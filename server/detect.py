@@ -104,21 +104,13 @@ def load_image_from_mask(img, mask):
 #output: cropped image with transparent pixels
 def makeTransparent(detections, target_idx, img):
     #TODO: Step 3b
-    # ensure img is uint8 BGR
-    img = img.astype(np.uint8)
-
-    # create alpha channel: non-black pixels -> 255, background (black) -> 0
-    print('cropped img:', img.shape)
-    if img.ndim == 3:
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    else:
-        gray = img
+    # convert to grayscale
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    # set alpha channel as background (black) to 0 and others to 255
     alpha = np.where(gray > 0, 255, 0).astype(np.uint8)
-
     # convert to BGRA and set alpha
     res = cv2.cvtColor(img, cv2.COLOR_BGR2BGRA)
     res[:, :, 3] = alpha
-
     return res
 
 @app.route('/objectDetection', methods=['POST'])
